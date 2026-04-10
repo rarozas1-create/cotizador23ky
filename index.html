@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuoteMaster - Cotizaciones Premium</title>
+    <!-- Modern Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons (Phosphor Icons - lightweight and beautiful) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="styles.css">
+    <!-- PDF Generation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+    <!-- Login Screen -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-box glass-panel" style="animation: slideUp 0.4s ease-out;">
+            <div class="logo" style="justify-content: center; margin-bottom: 24px; font-size: 24px;">
+                <i class="ph-fill ph-hexagon"></i>
+                <span>QuoteMaster</span>
+            </div>
+            <h2 style="text-align: center; margin-bottom: 24px;">Iniciar Sesión</h2>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="login-user">Usuario</label>
+                <input type="text" id="login-user" class="premium-input" placeholder="admin">
+            </div>
+            <div class="form-group">
+                <label for="login-pass">Contraseña</label>
+                <input type="password" id="login-pass" class="premium-input" placeholder="*****">
+            </div>
+            <div id="login-error" style="color: var(--accent-violet); font-size: 14px; margin-top: 12px; text-align: center; display: none; font-weight: 500;">
+                Credenciales incorrectas
+            </div>
+            <button id="btn-login" class="btn btn-primary mt-6 pulse-animation" style="width: 100%;">Ingresar</button>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-container" style="display: none; opacity: 0; transition: opacity 0.5s ease;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="ph-fill ph-hexagon"></i>
+                <span>QuoteMaster</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item tab-link" data-tab="tab-dashboard"><i class="ph ph-squares-four"></i>
+                    Dashboard</a>
+                <a href="#" class="nav-item tab-link" data-tab="tab-customers"><i class="ph ph-users"></i> Clientes</a>
+                <a href="#" class="nav-item active tab-link" data-tab="tab-quotes"><i class="ph ph-file-text"></i>
+                    Cotizaciones</a>
+                <a href="#" class="nav-item tab-link" data-tab="tab-services"><i class="ph ph-package"></i>
+                    Servicios</a>
+                <a href="#" class="nav-item tab-link" data-tab="tab-settings"><i class="ph ph-gear"></i> Ajustes</a>
+            </nav>
+            <div class="user-profile">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                    <img src="https://i.pravatar.cc/150?u=admin" alt="User Avatar" class="avatar">
+                    <div class="user-info">
+                        <span class="user-name">Admin</span>
+                        <span class="user-role">Ventas</span>
+                    </div>
+                </div>
+                <button id="btn-logout" class="btn btn-secondary" style="width: 100%; border: 1px solid rgba(255,255,255,0.1);"><i class="ph ph-sign-out"></i> Cerrar Sesión</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="breadcrumb">
+                    <span>Cotizaciones</span> / <span class="active-crumb">Nueva Cotización</span>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-secondary"><i class="ph ph-eye"></i> Vista Previa PDF</button>
+                    <button class="btn btn-primary" id="btn-save"><i class="ph ph-floppy-disk"></i> Guardar</button>
+                </div>
+            </header>
+
+            <!-- TAB: DASHBOARD -->
+            <div id="tab-dashboard" class="tab-content" style="display: none;">
+                <div class="section-header">
+                    <h2>Resumen General</h2>
+                    <span class="muted">Bienvenido de vuelta, Admin</span>
+                </div>
+
+                <!-- KPI Cards -->
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-bottom: 32px;">
+                    <div class="glass-panel" style="padding: 24px; display: flex; align-items: center; gap: 16px;">
+                        <div
+                            style="background: rgba(14, 165, 233, 0.1); color: var(--accent-celeste); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">
+                            <i class="ph ph-file-text"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 24px; font-weight: 700;" id="kpi-quotes-month">0</div>
+                            <div class="muted" style="font-size: 13px;">Cotizaciones del Mes</div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel" style="padding: 24px; display: flex; align-items: center; gap: 16px;">
+                        <div
+                            style="background: rgba(139, 92, 246, 0.1); color: var(--accent-violet); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">
+                            <i class="ph ph-users"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 24px; font-weight: 700;" id="kpi-customers">0</div>
+                            <div class="muted" style="font-size: 13px;">Clientes Activos</div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel" style="padding: 24px; display: flex; align-items: center; gap: 16px;">
+                        <div
+                            style="background: rgba(16, 185, 129, 0.1); color: var(--success); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px;">
+                            <i class="ph ph-currency-circle-dollar"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 24px; font-weight: 700;" id="kpi-revenue">$0</div>
+                            <div class="muted" style="font-size: 13px;">Ingresos Estimados</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="glass-panel">
+                    <div class="section-header" style="margin-bottom: 16px;">
+                        <h3>Cotizaciones Recientes</h3>
+                    </div>
+                    <div class="items-table-container">
+                        <table class="items-table" style="width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th>CÓDIGO</th>
+                                    <th>CLIENTE</th>
+                                    <th>FECHA</th>
+                                    <th>ESTADO</th>
+                                    <th style="text-align: right">MONTO</th>
+                                    <th style="text-align: right">ACCIONES</th>
+                                </tr>
+                            </thead>
+                            <tbody id="quotes-tbody">
+                                <!-- Dynamic quotes -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: CLIENTES -->
+            <div id="tab-customers" class="tab-content" style="display: none;">
+                <div class="glass-panel">
+                    <div class="section-header">
+                        <h2>Directorio de Clientes</h2>
+                        <button class="btn btn-primary" id="btn-show-add-customer">
+                            + Nuevo Cliente
+                        </button>
+                    </div>
+
+                    <div class="items-table-container mt-6">
+                        <table class="items-table" style="width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th>Empresa / Nombre</th>
+                                    <th>Contacto</th>
+                                    <th>Correo Electrónico</th>
+                                    <th>Teléfono</th>
+                                    <th style="text-align: right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-tbody">
+                                <!-- Filas de clientes -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: SERVICIOS -->
+            <div id="tab-services" class="tab-content" style="display: none;">
+                <div class="glass-panel">
+                    <div class="section-header">
+                        <h2>Catálogo de Servicios</h2>
+                        <button class="btn btn-primary" id="btn-show-add-service">
+                            + Nuevo Servicio
+                        </button>
+                    </div>
+
+                    <div class="items-table-container mt-6">
+                        <table class="items-table" style="width: 100%;">
+                            <thead>
+                                <tr>
+                                    <th>Servicio / Producto</th>
+                                    <th>Descripción</th>
+                                    <th>Precio Base</th>
+                                    <th style="text-align: right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="services-tbody">
+                                <!-- Filas de servicios -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: COTIZACIONES -->
+            <div id="tab-quotes" class="tab-content" style="display: block;">
+                <div class="dashboard-grid">
+                    <!-- Form Area -->
+                    <div class="form-area glass-panel">
+                        <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                            <h2 style="margin: 0;">Detalles del Cliente</h2>
+                            <button id="btn-new-quote" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;"><i class="ph ph-file-plus"></i> Crear Nueva</button>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+                            <div class="form-group customer-select-group">
+                                <label for="customer">Seleccionar Cliente</label>
+                                <select id="customer" class="premium-input">
+                                    <option value="">Buscar cliente...</option>
+                                    <!-- Dynamic content -->
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="quote-status">Estado Actual</label>
+                                <select id="quote-status" class="premium-input">
+                                    <option value="Borrador">Borrador</option>
+                                    <option value="Pendiente" selected>Pendiente</option>
+                                    <option value="Aprobada">Aprobada</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="section-header mt-8">
+                            <h2>Servicios y Productos</h2>
+                            <button class="btn btn-text" id="btn-add-item"><i class="ph ph-plus-circle"></i> Agregar
+                                Fila</button>
+                        </div>
+
+                        <div class="items-table-container">
+                            <table class="items-table" id="items-table">
+                                <thead>
+                                    <tr>
+                                        <th>Servicio / Descripción</th>
+                                        <th width="12%">Cant.</th>
+                                        <th width="18%">Precio Unit.</th>
+                                        <th width="15%">Descuento</th>
+                                        <th width="18%">Total</th>
+                                        <th width="5%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="items-tbody">
+                                    <!-- Filas dinámicas aquí -->
+                                </tbody>
+                            </table>
+                            <datalist id="service-list">
+                                <!-- Dynamic service options -->
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <!-- Summary Card -->
+                    <div class="summary-area">
+                        <div class="summary-card glass-panel sticky-card">
+                            <h3>Resumen Financiero</h3>
+
+                            <div class="summary-row">
+                                <span>Subtotal</span>
+                                <span id="summary-subtotal">$0.00</span>
+                            </div>
+
+                            <div class="summary-row form-group-inline mt-4">
+                                <label for="tax-rate">Impuestos (%)</label>
+                                <input type="number" id="tax-rate" class="premium-input small-input" value="16" min="0"
+                                    max="100">
+                            </div>
+                            <div class="summary-row">
+                                <span class="muted">Monto Impuesto</span>
+                                <span id="summary-tax" class="muted">$0.00</span>
+                            </div>
+
+                            <div class="summary-divider"></div>
+
+                            <div class="summary-row total-row">
+                                <span>Total a Pagar <span class="currency" id="currency-label">USD</span></span>
+                                <span id="summary-total" class="highlight-total">$0.00</span>
+                            </div>
+
+                            <button class="btn btn-primary btn-lg mt-6 w-full pulse-animation" id="btn-send">
+                                <i class="ph ph-paper-plane-tilt"></i> Generar y Enviar a Cliente
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: AJUSTES -->
+            <div id="tab-settings" class="tab-content" style="display: none;">
+                <div class="glass-panel" style="max-width: 600px;">
+                    <div class="section-header">
+                        <h2>Configuración de la Compañía</h2>
+                    </div>
+
+                    <div class="space-y-6" style="display: flex; flex-direction: column; gap: 24px;">
+                        <div class="form-group">
+                            <label for="settings-logo">Logo de la Empresa</label>
+                            <input type="file" id="settings-logo" accept="image/png, image/jpeg" class="premium-input"
+                                style="padding: 8px;">
+                            <img id="settings-logo-preview" src="" alt="Logo Preview"
+                                style="max-width: 150px; max-height: 80px; display: none; margin-top: 12px; border-radius: 8px; object-fit: contain; border: 1px solid var(--panel-border); background-color: rgba(255,255,255,0.05);">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="settings-company">Nombre de la Empresa Emisora</label>
+                            <input type="text" id="settings-company" class="premium-input" value="QuoteMaster">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="settings-currency">Moneda Principal</label>
+                            <select id="settings-currency" class="premium-input">
+                                <option value="USD">Dólares (USD)</option>
+                                <option value="EUR">Euros (EUR)</option>
+                                <option value="MXN">Pesos Mexicanos (MXN)</option>
+                                <option value="CLP">Pesos Chilenos (CLP)</option>
+                                <option value="UF">Unidades de Fomento (UF)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="settings-tax">Impuesto Predeterminado (%)</label>
+                            <input type="number" id="settings-tax" class="premium-input" value="16" min="0">
+                        </div>
+
+                        <div class="form-group mt-2">
+                            <label for="settings-footer">Pie de Página (PDF)</label>
+                            <textarea id="settings-footer" class="premium-input" rows="2"
+                                placeholder="Ej. Este documento es una estimación válida por 15 días..."></textarea>
+                        </div>
+
+                        <button class="btn btn-primary mt-4" id="btn-save-settings">Guardar Ajustes</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal: Nuevo Cliente -->
+    <div id="modal-customer" class="modal-overlay hidden">
+        <div class="glass-panel" style="max-width: 400px; width: 100%; animation: slideUp 0.3s ease-out;">
+            <div class="section-header">
+                <h2>Agregar Nuevo Cliente</h2>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="form-group">
+                    <label for="new-customer-name">Nombre / Empresa</label>
+                    <input type="text" id="new-customer-name" class="premium-input" placeholder="Ej. Acme Corp">
+                </div>
+                <div class="form-group">
+                    <label for="new-customer-contact">Nombre de Contacto</label>
+                    <input type="text" id="new-customer-contact" class="premium-input" placeholder="Ej. Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label for="new-customer-email">Email</label>
+                    <input type="email" id="new-customer-email" class="premium-input" placeholder="contacto@acme.com">
+                </div>
+                <div class="form-group">
+                    <label for="new-customer-phone">Teléfono</label>
+                    <input type="text" id="new-customer-phone" class="premium-input" placeholder="+1 555-0000">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button class="btn btn-secondary" id="btn-cancel-customer" style="flex: 1;">Cancelar</button>
+                    <button class="btn btn-primary" id="btn-save-customer" style="flex: 1;">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nuevo Servicio -->
+    <div id="modal-service" class="modal-overlay hidden">
+        <div class="glass-panel" style="max-width: 400px; width: 100%; animation: slideUp 0.3s ease-out;">
+            <div class="section-header">
+                <h2>Agregar Nuevo Servicio</h2>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="form-group">
+                    <label for="new-service-name">Nombre / Título</label>
+                    <input type="text" id="new-service-name" class="premium-input" placeholder="Ej. Diseño UI/UX">
+                </div>
+                <div class="form-group">
+                    <label for="new-service-desc">Descripción Corta</label>
+                    <input type="text" id="new-service-desc" class="premium-input"
+                        placeholder="Detalles del entregable">
+                </div>
+                <div class="form-group">
+                    <label for="new-service-price">Precio Base (USD)</label>
+                    <input type="number" id="new-service-price" class="premium-input" placeholder="500" min="0">
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 8px;">
+                    <button class="btn btn-secondary" id="btn-cancel-service" style="flex: 1;">Cancelar</button>
+                    <button class="btn btn-primary" id="btn-save-service" style="flex: 1;">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <i class="ph ph-check-circle text-green"></i>
+        <span id="toast-message">Cotización guardada exitosamente</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
